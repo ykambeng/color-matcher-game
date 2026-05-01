@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Color Matcher Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #0f172a;
+            color: white;
+            overflow: hidden;
+        }
+
+        .slider-red::-webkit-slider-thumb { background: #ef4444; appearance: none; width: 20px; height: 20px; border-radius: 50%; cursor: pointer; border: 3px solid white; }
+        .slider-green::-webkit-slider-thumb { background: #22c55e; appearance: none; width: 20px; height: 20px; border-radius: 50%; cursor: pointer; border: 3px solid white; }
+        .slider-blue::-webkit-slider-thumb { background: #3b82f6; appearance: none; width: 20px; height: 20px; border-radius: 50%; cursor: pointer; border: 3px solid white; }
+        
+        input[type="range"] {
+            -webkit-appearance: none;
+            background: #1e293b;
+            height: 8px;
+            border-radius: 4px;
+        }
+
+        .color-card {
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .color-card:hover {
+            transform: scale(1.02);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div class="w-full max-w-lg bg-slate-900/50 backdrop-blur-xl p-8 rounded-[2.5rem] border border-white/10 shadow-2xl">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-800 bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">Color Matcher</h1>
+            <p class="text-slate-400 text-sm mt-2">Adjust the sliders to match the target color!</p>
+        </div>
+
+        <!-- Game Board -->
+        <div class="grid grid-cols-2 gap-6 mb-10">
+            <!-- Target Color -->
+            <div class="space-y-3">
+                <p class="text-center text-xs font-bold uppercase tracking-widest text-slate-500">Target</p>
+                <div id="target-color" class="aspect-square rounded-3xl shadow-inner border border-white/5 color-card" style="background-color: rgb(100, 150, 200);"></div>
+            </div>
+            <!-- User Color -->
+            <div class="space-y-3">
+                <p class="text-center text-xs font-bold uppercase tracking-widest text-slate-500">Your Color</p>
+                <div id="user-color" class="aspect-square rounded-3xl shadow-inner border border-white/5 color-card" style="background-color: rgb(0, 0, 0);"></div>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="space-y-6">
+            <div class="space-y-2">
+                <div class="flex justify-between text-xs font-bold text-red-400">
+                    <span>RED</span>
+                    <span id="r-val">0</span>
+                </div>
+                <input type="range" id="r-slider" min="0" max="255" value="0" class="w-full slider-red">
+            </div>
+
+            <div class="space-y-2">
+                <div class="flex justify-between text-xs font-bold text-green-400">
+                    <span>GREEN</span>
+                    <span id="g-val">0</span>
+                </div>
+                <input type="range" id="g-slider" min="0" max="255" value="0" class="w-full slider-green">
+            </div>
+
+            <div class="space-y-2">
+                <div class="flex justify-between text-xs font-bold text-blue-400">
+                    <span>BLUE</span>
+                    <span id="b-val">0</span>
+                </div>
+                <input type="range" id="b-slider" min="0" max="255" value="0" class="w-full slider-blue">
+            </div>
+        </div>
+
+        <!-- Action Area -->
+        <div class="mt-10 flex flex-col items-center gap-4">
+            <button id="check-btn" class="w-full py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-2xl transition-all shadow-lg shadow-indigo-500/20 active:scale-95">
+                Check Match
+            </button>
+            <button id="new-game-btn" class="text-slate-500 hover:text-white text-sm font-semibold transition-colors">
+                New Color
+            </button>
+        </div>
+
+        <!-- Result Modal (Hidden by default) -->
+        <div id="modal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 hidden items-center justify-center p-6">
+            <div class="bg-slate-800 p-8 rounded-[2rem] border border-white/10 w-full max-w-sm text-center">
+                <div id="score-circle" class="w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6 border-4 border-indigo-500">
+                    <span id="score-text" class="text-3xl font-800">0%</span>
+                </div>
+                <h2 id="feedback-title" class="text-2xl font-bold mb-2">Great Job!</h2>
+                <p id="feedback-msg" class="text-slate-400 mb-8 text-sm">You were extremely close.</p>
+                <button id="close-modal" class="w-full py-3 bg-white text-black font-bold rounded-xl hover:bg-slate-200 transition-colors">
+                    Try Next Level
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let target = { r: 0, g: 0, b: 0 };
+        let user = { r: 0, g: 0, b: 0 };
+
+        // Elements
+        const targetEl = document.getElementById('target-color');
+        const userEl = document.getElementById('user-color');
+        const rSlider = document.getElementById('r-slider');
+        const gSlider = document.getElementById('g-slider');
+        const bSlider = document.getElementById('b-slider');
+        const rVal = document.getElementById('r-val');
+        const gVal = document.getElementById('g-val');
+        const bVal = document.getElementById('b-val');
+        const checkBtn = document.getElementById('check-btn');
+        const newGameBtn = document.getElementById('new-game-btn');
+        const modal = document.getElementById('modal');
+        const scoreText = document.getElementById('score-text');
+        const feedbackTitle = document.getElementById('feedback-title');
+        const feedbackMsg = document.getElementById('feedback-msg');
+        const closeModal = document.getElementById('close-modal');
+
+        function initGame() {
+            target = {
+                r: Math.floor(Math.random() * 256),
+                g: Math.floor(Math.random() * 256),
+                b: Math.floor(Math.random() * 256)
+            };
+            targetEl.style.backgroundColor = `rgb(${target.r}, ${target.g}, ${target.b})`;
+            
+            // Reset user
+            rSlider.value = 0;
+            gSlider.value = 0;
+            bSlider.value = 0;
+            updateUserColor();
+        }
+
+        function updateUserColor() {
+            user.r = parseInt(rSlider.value);
+            user.g = parseInt(gSlider.value);
+            user.b = parseInt(bSlider.value);
+            
+            rVal.innerText = user.r;
+            gVal.innerText = user.g;
+            bVal.innerText = user.b;
+            
+            userEl.style.backgroundColor = `rgb(${user.r}, ${user.g}, ${user.b})`;
+        }
+
+        function calculateScore() {
+            const diffR = Math.abs(target.r - user.r);
+            const diffG = Math.abs(target.g - user.g);
+            const diffB = Math.abs(target.b - user.b);
+            
+            const totalDiff = (diffR + diffG + diffB) / (255 * 3);
+            const score = Math.max(0, Math.floor((1 - totalDiff) * 100));
+            
+            scoreText.innerText = score + "%";
+            
+            if (score === 100) {
+                feedbackTitle.innerText = "Perfect Match! 🏆";
+                feedbackMsg.innerText = "You have a computer's eye for color!";
+            } else if (score > 90) {
+                feedbackTitle.innerText = "Almost Perfect! ✨";
+                feedbackMsg.innerText = "Incredible accuracy.";
+            } else if (score > 75) {
+                feedbackTitle.innerText = "Very Good! 👍";
+                feedbackMsg.innerText = "You're getting the hang of RGB.";
+            } else {
+                feedbackTitle.innerText = "Keep Trying! 🎨";
+                feedbackMsg.innerText = "Try to focus on one slider at a time.";
+            }
+            
+            modal.style.display = 'flex';
+            setTimeout(() => modal.classList.remove('hidden'), 10);
+        }
+
+        // Listeners
+        [rSlider, gSlider, bSlider].forEach(s => s.addEventListener('input', updateUserColor));
+        checkBtn.addEventListener('click', calculateScore);
+        newGameBtn.addEventListener('click', initGame);
+        closeModal.addEventListener('click', () => {
+            modal.classList.add('hidden');
+            setTimeout(() => modal.style.display = 'none', 300);
+            initGame();
+        });
+
+        // Start
+        initGame();
+    </script>
+</body>
+</html>
